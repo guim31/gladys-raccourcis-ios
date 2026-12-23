@@ -265,8 +265,8 @@ export class ShortcutsHub {
     if (waiter) {
       let timer;
       const timeout = new Promise((resolve) => {
+        // Not unref'd: a phone is waiting, the process stays up for it (25 s at most).
         timer = setTimeout(() => resolve(null), shortcut.wait * 1000);
-        timer.unref?.();
       });
       text = await Promise.race([answered, timeout]);
       clearTimeout(timer);
