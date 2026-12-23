@@ -1,67 +1,187 @@
-# Template de démonstration
+# Raccourcis iOS
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Lancez des scènes Gladys depuis l'app **Raccourcis** de l'iPhone, de l'iPad, du Mac et de l'Apple
+Watch, et donc avec **Siri** (« Dis Siri, Bonsoir »), depuis l'écran d'accueil, le centre de
+contrôle ou une automatisation d'iOS (alarme arrêtée, connexion CarPlay, tag NFC…). Le raccourci
+appelle Gladys avec l'action « Obtenir le contenu de l'URL » ; Gladys déclenche le déclencheur de
+scène « Raccourci reçu », avec le nom du raccourci, un texte et un nombre. Une scène peut même
+répondre : le raccourci reçoit le texte en retour, et Siri le dit.
 
-## Ce que vous obtenez
+> Développée sans le matériel : vos retours sont les bienvenus. L'intégration a été écrite et
+> testée contre les requêtes qu'envoie l'app Raccourcis, sans iPhone sous la main. Dites-nous ce
+> qu'il en est sur [GitHub](https://github.com/guim31/gladys-raccourcis-ios/issues).
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Ce qu'il vous faut
 
-## Configuration
+- Gladys 5.2 ou plus récent.
+- Un iPhone, un iPad, un Mac ou une Apple Watch avec l'app Raccourcis (intégrée depuis iOS 13).
+- À la maison : le téléphone sur le même réseau que Gladys (Wi-Fi de la maison). Hors de la
+  maison : Gladys Plus, un VPN ou un reverse proxy (voir « Hors de la maison » plus bas).
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+## Premiers pas
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+### 1. Installer l'intégration
 
-## Actions
+Intégrations → cherchez « iOS Shortcuts » → Installer. L'intégration lance un second petit
+conteneur, `receiver`, qui écoute les raccourcis sur un port choisi par Gladys.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+### 2. Choisir un jeton
 
-## Scènes
+Dans la configuration de l'intégration, choisissez un **jeton secret** de 12 caractères au moins
+(lettres et chiffres, sans espace : il va dans une URL) et enregistrez. Chaque raccourci
+l'envoie ; une requête sans lui est refusée.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+### 3. Créer le raccourci
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+L'écran de configuration affiche l'URL à utiliser, avec l'adresse et le port de votre Gladys, par
+exemple `http://192.168.1.20:41235/shortcut`. Dans l'app Raccourcis :
+
+1. Touchez **+** (nouveau raccourci) et nommez-le, par exemple **Bonsoir**.
+2. **Ajouter une action** → cherchez **Obtenir le contenu de l'URL** (Get Contents of URL).
+3. Dans le champ URL, tapez l'URL de l'écran de configuration suivie de
+   `?shortcut=Bonsoir&token=` et de votre jeton.
+
+C'est un raccourci complet : lancez-le, et les scènes dont le déclencheur est « Raccourci reçu »
+avec le nom `Bonsoir` démarrent. L'action affiche l'URL en bleu, et « Afficher plus » déplie
+Méthode, En-têtes et Corps de la requête.
+
+Pour envoyer un texte ou un nombre, dépliez **Afficher plus** :
+
+1. **Méthode** : POST.
+2. **Corps de la requête** : JSON.
+3. **Ajouter un nouveau champ** → Texte, clé `shortcut`, valeur `Bonsoir` ; de même pour `text`
+   (par exemple la variable d'une action « Dicter le texte » placée avant) et, en Nombre,
+   `number`.
+
+Le jeton peut alors rester dans l'URL (`?token=…`), ou aller dans un champ Texte `token`, ou dans
+un en-tête `Authorization` de valeur `Bearer` suivi d'une espace et du jeton.
+
+### 4. Demander à Siri
+
+Siri lance un raccourci par son nom : « Dis Siri, Bonsoir ». Le raccourci apparaît aussi dans le
+widget Raccourcis, sur l'Apple Watch et dans les automatisations de l'app Raccourcis (onglet
+Automatisation → +), qui le lancent sur un événement du téléphone.
+
+## Paramètres
+
+| Paramètre  | Où                          | Quoi                                                             |
+| ---------- | --------------------------- | ---------------------------------------------------------------- |
+| `shortcut` | requête, JSON ou formulaire | Nom du raccourci, obligatoire, 100 caractères au plus            |
+| `text`     | requête, JSON ou formulaire | Texte libre (une phrase dictée…), coupé à 1000 caractères        |
+| `number`   | requête, JSON ou formulaire | Un nombre ; `21.5` et `21,5` sont lus tous les deux              |
+| `sender`   | requête, JSON ou formulaire | Qui le lance (une personne, un téléphone), 64 caractères au plus |
+| `wait`     | requête, JSON ou formulaire | Secondes d'attente de la réponse d'une scène : 0 (défaut) à 25   |
+| `token`    | requête, JSON ou formulaire | Le jeton secret (ou l'en-tête `Authorization: Bearer <jeton>`)   |
+
+Un nom avec des espaces ou des accents passe plus facilement dans le corps JSON que dans l'URL.
+
+## La réponse
+
+Gladys répond toujours en JSON, par exemple :
+
+```json
+{ "ok": true, "shortcut": "Bonsoir", "text": "Transmis à Gladys.", "answered": false }
+```
+
+`text` est ce que le raccourci peut afficher ou faire dire à Siri : ajoutez **Obtenir la valeur
+du dictionnaire** (clé `text`), puis **Énoncer le texte** ou **Afficher le résultat**. Sans
+`wait`, la réponse arrive aussitôt avec le texte par défaut. Avec `wait` (par exemple 5 dans le
+JSON), Gladys garde la requête ouverte jusqu'à ce qu'une scène y réponde avec l'action « Répondre
+au raccourci », et `text` est cette réponse (`answered` vaut alors `true`). Sans réponse dans les
+`wait` secondes, le texte par défaut revient.
+
+En cas d'erreur, `ok` vaut `false`, `error` donne le code et `text` l'explication, dans la langue
+de la configuration : jeton absent (401), `shortcut` absent ou `number` illisible (400), trop de
+raccourcis à la fois (429), intégration pas prête (503).
+
+## Hors de la maison
+
+L'URL de l'écran de configuration ne marche que sur le réseau de la maison.
+
+- **Gladys Plus** : en bas de l'écran de configuration, le bloc « Webhooks Gladys Plus » affiche
+  une URL publique (elle contient votre clé Open API de Gladys Plus : gardez-la pour vous).
+  Utilisez-la dans le raccourci, suivie de `?token=` et de votre jeton. Les paramètres sont les
+  mêmes ; Gladys y attend la réponse d'une scène 4 secondes au plus (`wait` est plafonné à 4). Une
+  réponse que Gladys n'a pas pu donner revient avec le statut 424.
+- **VPN** (WireGuard, Tailscale…) : l'URL de la maison marche telle quelle.
+- **Reverse proxy** : exposez le port du récepteur en HTTPS seulement (le jeton voyage dans la
+  requête).
+
+L'adresse affichée par l'écran de configuration est celle que votre navigateur utilise pour
+joindre Gladys : ouvrez-le depuis le réseau de la maison pour obtenir l'adresse locale.
+
+## L'appareil
+
+L'intégration propose un appareil, **Raccourcis iOS**, dans l'onglet Découverte. Une fois ajouté
+à Gladys, il affiche :
+
+- **Dernier raccourci** : le nom du dernier raccourci reçu, avec son expéditeur s'il en envoie
+  un ;
+- **Dernier texte reçu** : le `text` du dernier raccourci qui en a envoyé un (coupé à 200
+  caractères).
+
+Les scènes n'ont pas besoin de l'appareil : le déclencheur porte tout.
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Le widget **Derniers raccourcis** liste les cinq derniers raccourcis reçus, du plus récent au plus
+ancien : leur nom, leur heure et leur expéditeur, et une pastille verte quand une scène a répondu.
+Toucher l'un d'eux affiche son texte et son nombre. Le réglage « Afficher le texte et le nombre »
+les masque sur un tableau de bord que d'autres voient.
+
+## Scènes
+
+### Déclencheur
+
+**Raccourci reçu** : un raccourci a appelé Gladys. Filtres : le nom du raccourci et l'expéditeur,
+exacts (majuscules comprises), vides pour tous. Variables pour les actions : nom du raccourci,
+texte reçu, nombre reçu, expéditeur et heure.
+
+### Action
+
+**Répondre au raccourci** : le texte que le raccourci reçoit en retour, pour que Siri le dise. Le
+texte accepte les variables de la scène, par exemple `Il fait {{0.0.last_value}} °C dans le
+salon` après une action qui lit le capteur de température. Elle répond au plus ancien raccourci
+encore en attente, ou à celui dont le nom est donné. Le raccourci doit envoyer `wait`, sinon
+personne n'attend et l'action échoue.
+
+### Idées de scènes
+
+- « Dis Siri, Bonsoir » : éteindre les lumières, fermer les volets, armer l'alarme.
+- « Dis Siri, température » : lire le capteur de température, puis « Répondre au raccourci » avec
+  la valeur ; le raccourci la dit.
+- Une automatisation iOS « quand j'arrête l'alarme » lance un raccourci `Réveil` : chauffage et
+  cafetière.
+- Un raccourci « Note pour la maison » dicte une phrase (Dicter le texte) et l'envoie en `text` :
+  la scène l'envoie en message à la famille, avec la variable « Texte reçu ».
+
+## Tester sans le téléphone
+
+Dans la configuration de l'intégration, l'action **Simuler un raccourci** déclenche « Raccourci
+reçu » comme si le téléphone l'avait envoyé (expéditeur « Gladys ») : de quoi tester une scène.
+Depuis un ordinateur du réseau,
+`curl "http://<gladys>:<port>/shortcut?shortcut=Test&token=<jeton>"` fait de même en passant par
+le récepteur.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **Le raccourci affiche « Jeton absent ou incorrect. »** : le jeton de l'URL n'est pas celui de
+  la configuration (majuscules comprises).
+- **« L'intégration … n'est pas prête »** : l'intégration démarre ou est arrêtée ; vérifiez
+  qu'elle tourne dans Intégrations.
+- **Rien ne se passe et le raccourci attend** : le téléphone n'est pas sur le réseau de la maison,
+  ou le port est faux (l'écran de configuration affiche le bon une fois l'intégration lancée).
+- **La scène ne démarre pas** : le nom du déclencheur doit être exactement le `shortcut` envoyé ;
+  regardez le widget, qui affiche le nom reçu.
+- **Siri dit « Transmis à Gladys. » au lieu de la réponse** : ajoutez `wait` au raccourci, et
+  vérifiez que la scène atteint « Répondre au raccourci » dans ce délai.
+
+## Limites
+
+- Un raccourci par seconde et par téléphone (cinq à la fois au plus) ; 25 secondes d'attente au
+  plus (4 via Gladys Plus).
+- Le nom du raccourci est comparé à l'identique (majuscules et accents comptent).
+- Rien n'est mis en file : si Gladys est injoignable, le raccourci reçoit une erreur, et ses
+  scènes ne démarrent pas plus tard.
+- L'intégration ne voit pas qui lance un raccourci : envoyez `sender` si cela compte.
+- L'historique (20 derniers raccourcis, avec leur texte) est gardé dans `/data` de l'intégration.

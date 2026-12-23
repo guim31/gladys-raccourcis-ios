@@ -1,0 +1,32 @@
+{
+  "note": "Requests as the \"Get Contents of URL\" action of the iOS Shortcuts app sends them (iOS 18: JSON fields typed Text, Number or Boolean keep their JSON type; Form fields are url-encoded; a GET carries the query only). Written from the documented behaviour of the action, not captured on a phone (no iPhone at hand). The token is replaced by TOKEN.",
+  "get_simple": {
+    "method": "GET",
+    "path": "/shortcut?shortcut=Bonsoir&token=TOKEN",
+    "headers": { "User-Agent": "Shortcuts/3607.0.2 CFNetwork/3826.400.120 Darwin/24.3.0" }
+  },
+  "post_json_full": {
+    "method": "POST",
+    "path": "/shortcut?token=TOKEN",
+    "headers": {
+      "Content-Type": "application/json",
+      "User-Agent": "Shortcuts/3607.0.2 CFNetwork/3826.400.120 Darwin/24.3.0"
+    },
+    "body": "{\"shortcut\":\"Température\",\"text\":\"Quelle température fait-il dans le salon ?\",\"number\":21.5,\"sender\":\"iPhone de Alice\",\"wait\":5}"
+  },
+  "post_json_token_in_body": {
+    "method": "POST",
+    "path": "/shortcut",
+    "headers": { "Content-Type": "application/json" },
+    "body": "{\"shortcut\":\"Départ\",\"token\":\"TOKEN\",\"number\":3}"
+  },
+  "post_form": {
+    "method": "POST",
+    "path": "/shortcut",
+    "headers": {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Authorization": "Bearer TOKEN"
+    },
+    "body": "shortcut=Arrosage&text=Pelouse%20du%20fond&number=12%2C5"
+  }
+}
