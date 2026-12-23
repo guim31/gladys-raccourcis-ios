@@ -215,7 +215,8 @@ export class Receiver {
       // A sender out of refusal budget is not even compared: guessing the
       // token stays at the pace of the refusals, the right one included.
       if (!this.refusals.peek(ip)) {
-        this.stats.limited += 1;
+        // Counted as refused, not as "too many shortcuts": they are guesses.
+        this.stats.unauthorized += 1;
         this.reply(res, errorAnswer('rate_limited', this.language));
         return;
       }
