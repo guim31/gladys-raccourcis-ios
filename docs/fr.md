@@ -98,8 +98,7 @@ raccourcis à la fois (429), intégration pas prête (503).
 
 L'URL de l'écran de configuration ne marche que sur le réseau de la maison.
 
-- **Gladys Plus** : en bas de l'écran de configuration, le bloc « Webhooks Gladys Plus » affiche
-  une URL publique (elle contient votre clé Open API de Gladys Plus : gardez-la pour vous).
+- **Gladys Plus** : créez une clé Open API dans Gladys Plus (Paramètres → Open API) et collez-la dans le bloc « Webhooks Gladys Plus », en bas de l'écran de configuration. Le bloc affiche alors une URL publique (elle contient votre clé Open API de Gladys Plus : gardez-la pour vous).
   Utilisez-la dans le raccourci, suivie de `?token=` et de votre jeton. Les paramètres sont les
   mêmes ; Gladys y attend la réponse d'une scène 4 secondes au plus (`wait` est plafonné à 4). Une
   réponse que Gladys n'a pas pu donner revient avec le statut 424.
@@ -142,7 +141,7 @@ texte reçu, nombre reçu, expéditeur et heure.
 **Répondre au raccourci** : le texte que le raccourci reçoit en retour, pour que Siri le dise. Le
 texte accepte les variables de la scène, par exemple `Il fait {{0.0.last_value}} °C dans le
 salon` après une action qui lit le capteur de température. Elle répond au plus ancien raccourci
-encore en attente, ou à celui dont le nom est donné. Le raccourci doit envoyer `wait`, sinon
+encore en attente, ou à celui dont le nom est donné : mettez dans ce champ la variable « Nom du raccourci » du déclencheur pour répondre exactement au raccourci qui a lancé la scène. Le raccourci doit envoyer `wait`, sinon
 personne n'attend et l'action échoue.
 
 ### Idées de scènes

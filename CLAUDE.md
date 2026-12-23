@@ -284,7 +284,14 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   y passe par `?token=` ou le champ `token` du corps. La requête relayée a un `body` brut.
 - Une action de scène ne connaît pas le déclencheur : elle répond au plus ancien raccourci en
   attente, ou à celui dont le nom est donné. Échec (rien en attente, texte vide) : `ActionFailure`.
-- Le filtre `shortcut` du déclencheur est une égalité stricte du cœur : la doc dit « nom exact ».
+- **Deviner le jeton** : un budget de refus qui ne fait que changer 401 en 429 ne ralentit rien
+  (relecture : 23 000 essais/s). Le récepteur et le webhook regardent d'abord le budget de refus
+  (`RateLimiter.peek`) et répondent 429 **sans comparer**, même au bon jeton ; une requête porte un
+  seul jeton (plusieurs valeurs différentes : refus).
+- Un téléphone qui abandonne envoie `{ type: 'cancel', id }` au principal : son attente disparaît,
+  sinon une réponse de scène sans nom irait à une requête morte.
+- Le filtre `shortcut` du déclencheur est une égalité stricte du cœur : la doc dit « nom exact »,
+  et le nom est normalisé en NFC (un « é » décomposé venu de macOS ne correspondrait pas).
 - `text/text` jamais vide : `last_text` n'est publié qu'avec un texte, et garde le précédent.
 - Développée sans iPhone : les fixtures (`test/fixtures/shortcuts/requests.json`) sont écrites
   d'après la documentation de l'action « Obtenir le contenu de l'URL », pas capturées.

@@ -119,6 +119,8 @@ export class ReceiverLink extends EventEmitter {
     }
     if (item?.type === 'request' && typeof item.id === 'string') {
       this.emit('request', item);
+    } else if (item?.type === 'cancel' && typeof item.id === 'string') {
+      this.emit('cancel', item);
     } else if (item?.type === 'stats') {
       this.emit('stats', item);
     }

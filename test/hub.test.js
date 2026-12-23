@@ -380,3 +380,73 @@ test('a link still connecting is not reported down, a link that gave up is', asy
   await world.hub.onLinkUp();
   assert.equal(world.fake.connectionStatus.connected, true);
 });
+
+test('a cancelled request no longer takes the answer of a scene', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  const gone = world.shortcut({ shortcut: 'A', wait: 5 });
+  await events(world, 1);
+  world.link.emit('cancel', { id: 'request-1' });
+  assert.equal((await gone).body.answered, false);
+  const live = world.shortcut({ shortcut: 'B', wait: 5 });
+  await events(world, 2);
+  await world.fake.sceneAction('answer_shortcut', { text: 'For B' });
+  assert.equal((await live).body.text, 'For B');
+});
+
+test('accents: a decomposed name matches the one typed in the scene editor', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  await world.shortcut({ shortcut: 'Tempe\u0301rature' });
+  assert.equal(world.events()[0][1].shortcut, 'Température');
+});
+
+test('Gladys Plus: out of refusal budget, even the right token gets 429', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  const call = async (token) => {
+    const ack = await world.fake.webhook(
+      'shortcut',
+      { method: 'GET', query: { shortcut: 'A', token } },
+      { mode: 'sync' },
+    );
+    return ack.data.status;
+  };
+  for (let i = 0; i < 6; i += 1) await call(`guess-${i}`);
+  assert.equal(await call(TOKEN), 429);
+  assert.equal(world.events().length, 0);
+});
+
+test('a first start that failed is tried again', async (t) => {
+  const { createFakeGladys } = await import('@gladysassistant/integration-sdk/testing');
+  const { registerHandlers } = await import('../src/app.js');
+  const { FakeLink } = await import('./helpers/world.js');
+  const { Store } = await import('../src/store.js');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const fake = createFakeGladys({ config: { token: TOKEN } });
+  let calls = 0;
+  const getConfig = fake.getConfig.bind(fake);
+  fake.getConfig = async () => {
+    calls += 1;
+    // Call 1 is the resync of the SDK itself, call 2 the start of the hub.
+    if (calls === 2) throw new Error('Gladys busy');
+    return getConfig();
+  };
+  const link = new FakeLink();
+  const app = registerHandlers(fake, {
+    store: new Store(mkdtempSync(`${tmpdir()}/gladys-shortcuts-`)),
+    link,
+    timers: false,
+    retryMs: 20,
+  });
+  t.after(() => app.stop());
+  await fake.connect();
+  await app.ready;
+  assert.equal(link.connected, false, 'not started');
+  for (let i = 0; i < 100 && !link.connected; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(link.connected, true, 'started on the retry');
+  assert.equal(calls, 3);
+});

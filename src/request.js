@@ -45,13 +45,15 @@ export function tokensOf({ query = new URLSearchParams(), body = {}, authorizati
   return tokens.filter(Boolean);
 }
 
-export function anyToken(tokens, expected) {
-  // Every candidate is compared: the time does not tell which one matched.
-  let found = false;
-  for (const token of tokens) {
-    if (sameToken(token, expected)) found = true;
-  }
-  return found;
+/**
+ * The request carries exactly one token (the same value may come twice), and
+ * it is the expected one. Several different candidates are refused: each
+ * request is one guess, never six.
+ */
+export function validToken(tokens, expected) {
+  const distinct = new Set(tokens);
+  if (distinct.size !== 1) return false;
+  return sameToken([...distinct][0], expected);
 }
 
 /** A body -> its fields (JSON object or form); anything else -> {}. */
@@ -130,6 +132,8 @@ const scalarText = (value) =>
 /** One line, no control characters, trimmed. */
 const clean = (value) =>
   scalarText(value)
+    // One form for the accents: the trigger filter compares exactly.
+    .normalize('NFC')
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -159,6 +163,7 @@ export function parseShortcut(fields, { maxWait = MAX_WAIT_S } = {}) {
   if (name.length > MAX_SHORTCUT) return { error: 'shortcut_too_long' };
   // A dictated text keeps its line breaks; the rest is one line.
   const text = scalarText(fields.text)
+    .normalize('NFC')
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ')
     .replace(/\n\s*\n(\s*\n)+/g, '\n\n')
@@ -193,15 +198,27 @@ export class RateLimiter {
     this.all = { tokens: total, at: now() };
   }
 
-  take(bucket, rate, capacity) {
+  refill(bucket, rate, capacity) {
     const now = this.now();
     bucket.tokens = Math.min(capacity, bucket.tokens + ((now - bucket.at) / 1000) * rate);
     bucket.at = now;
+  }
+
+  take(bucket, rate, capacity) {
+    this.refill(bucket, rate, capacity);
     if (bucket.tokens < 1) {
       return false;
     }
     bucket.tokens -= 1;
     return true;
+  }
+
+  /** Whether `allow(key)` would pass, without spending anything. */
+  peek(key) {
+    this.refill(this.all, this.total, this.total);
+    const bucket = this.buckets.get(key);
+    if (bucket) this.refill(bucket, this.perKey, this.burst);
+    return this.all.tokens >= 1 && (bucket ? bucket.tokens >= 1 : this.burst >= 1);
   }
 
   allow(key) {

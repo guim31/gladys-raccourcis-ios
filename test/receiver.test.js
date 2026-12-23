@@ -12,13 +12,13 @@ import { once } from 'node:events';
 import { ReceiverLink } from '../src/link.js';
 import { Receiver } from '../src/receiver.js';
 import {
-  anyToken,
   parseNumber,
   parseShortcut,
   RateLimiter,
   readRequest,
   sameToken,
   tokensOf,
+  validToken,
 } from '../src/request.js';
 import { requestOf, TOKEN } from './helpers/world.js';
 
@@ -78,8 +78,9 @@ test('token: query, body or bearer, compared in constant time', () => {
   assert.equal(sameToken('abc', 'abc'), true);
   assert.equal(sameToken('abd', 'abc'), false);
   assert.equal(sameToken('', ''), false, 'an empty token never matches');
-  assert.equal(anyToken(['nope', 'abc'], 'abc'), true);
-  assert.equal(anyToken([], 'abc'), false);
+  assert.equal(validToken(['abc', 'abc'], 'abc'), true, 'the same value twice is one token');
+  assert.equal(validToken(['nope', 'abc'], 'abc'), false, 'one guess per request');
+  assert.equal(validToken([], 'abc'), false);
 });
 
 test('parameters: query and body merged, the token never forwarded', () => {
@@ -267,4 +268,62 @@ test('the link sends the configuration again after a reconnection', async (t) =>
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
   assert.equal(receiver.token, TOKEN);
+});
+
+test('out of refusal budget, even the right token gets 429: guessing stays slow', async (t) => {
+  const { request, connect, requests } = await setup(t);
+  await connect();
+  for (let i = 0; i < 6; i += 1) await request(`/shortcut?shortcut=X&token=guess-number-${i}`);
+  const right = await request(`/shortcut?shortcut=A&token=${TOKEN}`);
+  assert.equal(right.status, 429);
+  assert.equal(requests.length, 0);
+});
+
+test('several different tokens in one request are refused', async (t) => {
+  const { request, connect, requests } = await setup(t);
+  await connect();
+  const res = await request(`/shortcut?shortcut=A&token=wrong-1&token=${TOKEN}`);
+  assert.equal(res.status, 401);
+  const same = await request(`/shortcut?shortcut=A&token=${TOKEN}`, {
+    headers: { Authorization: `Bearer ${TOKEN}` },
+  });
+  assert.equal(same.status, 200, 'the same token twice is fine');
+  assert.equal(requests.length, 1);
+});
+
+test('a phone that gives up is cancelled on the main container side', async (t) => {
+  const { receiver, connect, link, requests } = await setup(t, { answer: () => null });
+  const cancelled = [];
+  link.on('cancel', (item) => cancelled.push(item.id));
+  await connect();
+  const controller = new AbortController();
+  const pending = fetch(
+    `http://127.0.0.1:${receiver.httpPort}/shortcut?shortcut=A&token=${TOKEN}`,
+    {
+      signal: controller.signal,
+    },
+  ).catch(() => 'aborted');
+  for (let i = 0; i < 100 && requests.length === 0; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  controller.abort();
+  await pending;
+  for (let i = 0; i < 100 && cancelled.length === 0; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.deepEqual(cancelled, [requests[0].id]);
+});
+
+test('a link replaced by a new one: its waiting requests get 503 at once', async (t) => {
+  const { receiver, request, connect } = await setup(t, { answer: () => null });
+  await connect();
+  const pending = request(`/shortcut?shortcut=A&token=${TOKEN}`);
+  for (let i = 0; i < 100 && receiver.inFlight.size === 0; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  const other = new ReceiverLink({ host: '127.0.0.1', port: receiver.linkPort });
+  t.after(() => other.stop());
+  other.start();
+  const res = await pending;
+  assert.equal(res.status, 503);
 });

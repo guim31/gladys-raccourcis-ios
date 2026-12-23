@@ -33,8 +33,10 @@ particular:
 
 - the receiver (`receiver` sub-container), which listens for the shortcuts on a
   port Gladys publishes on the host: a request without the secret token
-  (compared in constant time) is refused (401) and never forwarded, requests
-  are size- and rate-limited, refused ones on their own budget;
+  (compared in constant time, one token per request) is refused (401) and
+  never forwarded; once a sender has spent its refusal budget, its requests
+  get 429 without any comparison, so guessing the token stays at about one
+  try per second; requests are size- and rate-limited;
 - the Gladys Plus webhook, whose public URL (built by Gladys) contains the Open
   API key of the user: the token of the integration is required there too, and
   neither is ever logged;

@@ -17,7 +17,7 @@ const logger = createLogger({ name: 'shortcuts-app' });
 
 /**
  * @param {object} gladys GladysIntegration instance
- * @param {object} [options] test seams: store, link, timers, timings, now
+ * @param {object} [options] test seams: store, link, timers, timings, now, retryMs
  */
 export function registerHandlers(gladys, options = {}) {
   const hub = new ShortcutsHub({
@@ -42,7 +42,10 @@ export function registerHandlers(gladys, options = {}) {
       return fn(...args);
     };
 
-  gladys.on('connected', async () => {
+  let retry = null;
+  const init = async () => {
+    clearTimeout(retry);
+    retry = null;
     try {
       const config = normalizeConfig(await gladys.getConfig());
       if (started) {
@@ -55,10 +58,18 @@ export function registerHandlers(gladys, options = {}) {
     } catch (err) {
       logger.error('Initialization failed', err);
       await gladys.setConnectionStatus(false, CONNECTION_TEXT.initFailed).catch(() => {});
+      // Without a first start, the receiver would answer 503 forever: try again.
+      if (!started && !hub.stopped) {
+        retry = setTimeout(() => init().catch(() => {}), retryMs);
+        retry.unref?.();
+      }
     } finally {
       resolveReady();
     }
-  });
+  };
+  const retryMs = options.retryMs ?? 30_000;
+
+  gladys.on('connected', init);
 
   gladys.onScanRequest(whenReady(() => hub.publishDevices()));
 
@@ -71,6 +82,10 @@ export function registerHandlers(gladys, options = {}) {
 
   gladys.onConfigUpdated(
     whenReady(async (newConfig) => {
+      if (!started) {
+        await init();
+        return;
+      }
       await hub.reconfigure(normalizeConfig(newConfig));
     }),
   );
@@ -102,6 +117,9 @@ export function registerHandlers(gladys, options = {}) {
   return {
     hub,
     ready,
-    stop: () => hub.stop(),
+    stop: () => {
+      clearTimeout(retry);
+      return hub.stop();
+    },
   };
 }

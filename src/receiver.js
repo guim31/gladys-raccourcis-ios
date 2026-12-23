@@ -10,11 +10,14 @@
 //     main -> receiver  { type: 'config', token, language }
 //                       { type: 'answer', id, status, body }
 //     receiver -> main  { type: 'request', id, fields, at }
+//                       { type: 'cancel', id } (the phone gave up)
 //                       { type: 'stats', unauthorized, limited, malformed }
 //
 // The token travels in a `token` parameter (query or body) or as a bearer
 // (`Authorization: Bearer <token>`); every candidate is compared in constant
-// time. A request without the right one gets a 401 and is never forwarded.
+// time; several different candidates are refused. A request without the right
+// one gets a 401 and is never forwarded, and a sender out of refusal budget
+// gets a 429 before any comparison.
 // Before the main container has sent the configuration, or while the link is
 // down, every request gets a 503: a shortcut must not run its scenes minutes
 // later, so nothing is buffered.
@@ -34,7 +37,7 @@ import http from 'node:http';
 import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { anyToken, MAX_WAIT_S, RateLimiter, readRequest } from './request.js';
+import { MAX_WAIT_S, RateLimiter, readRequest, validToken } from './request.js';
 import { errorAnswer } from './texts.js';
 
 const logger = createLogger({ name: 'shortcuts-receiver' });
@@ -209,7 +212,14 @@ export class Receiver {
         contentType: req.headers['content-type'] ?? '',
         authorization: req.headers.authorization,
       });
-      if (!anyToken(tokens, this.token ?? '')) {
+      // A sender out of refusal budget is not even compared: guessing the
+      // token stays at the pace of the refusals, the right one included.
+      if (!this.refusals.peek(ip)) {
+        this.stats.limited += 1;
+        this.reply(res, errorAnswer('rate_limited', this.language));
+        return;
+      }
+      if (!validToken(tokens, this.token ?? '')) {
         refuse('unauthorized', 'unauthorized');
         return;
       }
@@ -240,12 +250,16 @@ export class Receiver {
     );
     timer.unref?.();
     this.inFlight.set(id, { res, timer });
-    // The phone gave up: nothing to answer any more (the scenes still run).
+    // The phone gave up: nothing to answer any more (the scenes still run),
+    // and a scene answer must go to a shortcut still waiting.
     res.once('close', () => {
       const entry = this.inFlight.get(id);
       if (entry?.res === res) {
         clearTimeout(entry.timer);
         this.inFlight.delete(id);
+        if (this.link && !this.link.destroyed) {
+          this.link.write(`${JSON.stringify({ type: 'cancel', id })}\n`);
+        }
       }
     });
     link.write(`${JSON.stringify({ type: 'request', id, fields, at: this.now() })}\n`);
@@ -260,7 +274,11 @@ export class Receiver {
   }
 
   acceptLink(socket) {
-    // One main container: a new link replaces the previous one.
+    // One main container: a new link replaces the previous one, and the
+    // requests the old one carried will never be answered.
+    for (const id of [...this.inFlight.keys()]) {
+      this.settle(id, errorAnswer('not_ready', this.language));
+    }
     this.link?.destroy();
     this.link = socket;
     socket.setEncoding('utf8');

@@ -104,10 +104,10 @@
         "es": "Fuera de casa"
       },
       "description": {
-        "en": "Away from home the phone is not on this network. With Gladys Plus: use the webhook URL shown at the bottom of this screen, followed by ?token= and your token (Gladys waits 4 s at most for an answer there). Otherwise: a VPN, or a reverse proxy in HTTPS to the port above.",
-        "fr": "Hors de la maison, le téléphone n'est plus sur ce réseau. Avec Gladys Plus : utilisez l'URL du webhook affichée en bas de cet écran, suivie de ?token= et de votre jeton (Gladys y attend une réponse 4 s au plus). Sinon : un VPN, ou un reverse proxy en HTTPS vers le port ci-dessus.",
-        "de": "Unterwegs ist das Telefon nicht in diesem Netz. Mit Gladys Plus: Nimm die URL des Webhooks unten auf diesem Bildschirm, gefolgt von ?token= und deinem Token (Gladys wartet dort höchstens 4 s auf eine Antwort). Sonst: ein VPN oder ein Reverse-Proxy mit HTTPS zum Port oben.",
-        "es": "Fuera de casa el teléfono no está en esta red. Con Gladys Plus: utilice la URL del webhook que aparece al final de esta pantalla, seguida de ?token= y de su token (Gladys espera ahí una respuesta 4 s como máximo). Si no: una VPN, o un proxy inverso en HTTPS hacia el puerto de arriba."
+        "en": "Away from home the phone is not on this network. With Gladys Plus: paste an Open API key (Gladys Plus → Settings → Open API) in the webhooks block at the bottom of this screen, then use its URL followed by ?token= and your token (Gladys waits 4 s at most for an answer there). Otherwise: a VPN, or a reverse proxy in HTTPS to the port above.",
+        "fr": "Hors de la maison, le téléphone n'est plus sur ce réseau. Avec Gladys Plus : collez une clé Open API (Gladys Plus → Paramètres → Open API) dans le bloc des webhooks en bas de cet écran, puis utilisez son URL suivie de ?token= et de votre jeton (Gladys y attend une réponse 4 s au plus). Sinon : un VPN, ou un reverse proxy en HTTPS vers le port ci-dessus.",
+        "de": "Unterwegs ist das Telefon nicht in diesem Netz. Mit Gladys Plus: Füge einen Open-API-Schlüssel (Gladys Plus → Einstellungen → Open API) in den Webhook-Block unten auf diesem Bildschirm ein und nimm dann seine URL, gefolgt von ?token= und deinem Token (Gladys wartet dort höchstens 4 s auf eine Antwort). Sonst: ein VPN oder ein Reverse-Proxy mit HTTPS zum Port oben.",
+        "es": "Fuera de casa el teléfono no está en esta red. Con Gladys Plus: pegue una clave Open API (Gladys Plus → Ajustes → Open API) en el bloque de webhooks al final de esta pantalla y utilice su URL seguida de ?token= y de su token (Gladys espera ahí una respuesta 4 s como máximo). Si no: una VPN, o un proxy inverso en HTTPS hacia el puerto de arriba."
       }
     },
     {

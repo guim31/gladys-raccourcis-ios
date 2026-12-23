@@ -100,8 +100,7 @@ viele Kurzbefehle auf einmal (429), Integration nicht bereit (503).
 
 Die URL des Konfigurationsbildschirms funktioniert nur im Netz des Hauses.
 
-- **Gladys Plus**: Unten auf dem Konfigurationsbildschirm zeigt der Block „Gladys-Plus-Webhooks“
-  eine öffentliche URL (sie enthält deinen Open-API-Schlüssel von Gladys Plus: Behalte sie für
+- **Gladys Plus**: Erstelle in Gladys Plus einen Open-API-Schlüssel (Einstellungen → Open API) und füge ihn in den Block „Gladys-Plus-Webhooks“ unten auf dem Konfigurationsbildschirm ein. Der Block zeigt dann eine öffentliche URL (sie enthält deinen Open-API-Schlüssel von Gladys Plus: Behalte sie für
   dich). Nimm sie im Kurzbefehl, gefolgt von `?token=` und deinem Token. Die Parameter sind
   dieselben; Gladys wartet dort höchstens 4 Sekunden auf die Antwort einer Szene (`wait` ist auf
   4 begrenzt). Eine Antwort, die Gladys nicht geben konnte, kommt mit dem Status 424 zurück.
@@ -144,7 +143,7 @@ für die Aktionen: Name des Kurzbefehls, empfangener Text, empfangene Zahl, Abse
 **Dem Kurzbefehl antworten**: der Text, den der Kurzbefehl zurückbekommt, damit Siri ihn sagt.
 Der Text nimmt die Variablen der Szene an, zum Beispiel `Im Wohnzimmer sind es
 {{0.0.last_value}} °C` nach einer Aktion, die den Temperatursensor liest. Die Aktion antwortet dem
-ältesten noch wartenden Kurzbefehl oder dem, dessen Name angegeben ist. Der Kurzbefehl muss
+ältesten noch wartenden Kurzbefehl oder dem, dessen Name angegeben ist: Setze in dieses Feld die Variable „Name des Kurzbefehls“ des Auslösers, um genau dem Kurzbefehl zu antworten, der die Szene gestartet hat. Der Kurzbefehl muss
 `wait` senden, sonst wartet niemand und die Aktion schlägt fehl.
 
 ### Szenenideen

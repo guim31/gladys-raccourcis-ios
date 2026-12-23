@@ -96,8 +96,7 @@ many shortcuts at once (429), integration not ready (503).
 
 The URL of the configuration screen only works on the network of the house.
 
-- **Gladys Plus**: at the bottom of the configuration screen, the "Gladys Plus webhooks" block
-  shows a public URL (it contains your Gladys Plus Open API key, keep it private). Use it in the
+- **Gladys Plus**: create an Open API key in Gladys Plus (Settings → Open API) and paste it in the "Gladys Plus webhooks" block at the bottom of the configuration screen. The block then shows a public URL (it contains your Gladys Plus Open API key, keep it private). Use it in the
   shortcut followed by `?token=` and your token. The parameters are the same; Gladys waits 4
   seconds at most there for the answer of a scene (`wait` is capped at 4). An answer Gladys
   could not give comes back with the status 424.
@@ -137,8 +136,7 @@ received, number received, sender and time.
 
 **Answer the shortcut**: the text the shortcut gets back, for Siri to say. The text accepts the
 variables of the scene, for example `It is {{0.0.last_value}} °C in the living room` after an
-action that reads the temperature sensor. It answers the oldest shortcut still waiting, or the one whose name
-is given. The shortcut must send `wait`, otherwise nobody waits and the action fails.
+action that reads the temperature sensor. It answers the oldest shortcut still waiting, or the one whose name is given: put the variable "Name of the shortcut" of the trigger in that field to answer exactly the shortcut that started the scene. The shortcut must send `wait`, otherwise nobody waits and the action fails.
 
 ### Scene ideas
 

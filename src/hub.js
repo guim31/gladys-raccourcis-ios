@@ -22,7 +22,6 @@ import { createLogger } from '@gladysassistant/integration-sdk';
 import { buildDevice, buildStates, deviceIds } from './devices.js';
 import { ProblemLog } from './problems.js';
 import {
-  anyToken,
   MAX_SENDER,
   MAX_SHORTCUT,
   MAX_TEXT,
@@ -31,6 +30,7 @@ import {
   parseShortcut,
   RateLimiter,
   readRequest,
+  validToken,
 } from './request.js';
 import {
   ACTION_DONE,
@@ -105,6 +105,7 @@ export class ShortcutsHub {
     this.link.on('request', (item) => {
       this.onLinkRequest(item).catch((err) => logger.error('Shortcut failed', err));
     });
+    this.link.on('cancel', ({ id }) => this.cancel(id));
     this.link.on('stats', (stats) => this.handleStats(stats));
     this.link.on('up', () => this.onLinkUp());
     this.link.on('down', (info) => this.onLinkDown(info));
@@ -166,7 +167,7 @@ export class ShortcutsHub {
   /** A request forwarded by the receiver (token and rate already checked). */
   async onLinkRequest({ id, fields, at }) {
     const when = Math.min(Number(at) || this.now(), this.now());
-    const answer = await this.handle(fields ?? {}, { maxWait: MAX_WAIT_S, at: when });
+    const answer = await this.handle(fields ?? {}, { maxWait: MAX_WAIT_S, at: when, id });
     this.link.answer(id, answer);
   }
 
@@ -181,11 +182,14 @@ export class ShortcutsHub {
     });
     const { fields, tokens } = readRequest({ query, body, contentType });
     const expected = this.config?.tokenValid ? this.config.token : '';
-    if (!anyToken(tokens, expected)) {
+    // Out of refusal budget: not even compared (see src/receiver.js).
+    if (!this.plusRefusals.peek('plus')) {
+      return json(errorAnswer('rate_limited', this.#lang));
+    }
+    if (!validToken(tokens, expected)) {
+      this.plusRefusals.allow('plus');
       this.problems.fail('unauthorized', 'Requests refused: wrong or missing token');
-      return json(
-        errorAnswer(this.plusRefusals.allow('plus') ? 'unauthorized' : 'rate_limited', this.#lang),
-      );
+      return json(errorAnswer('unauthorized', this.#lang));
     }
     if (!this.plusLimiter.allow('plus')) {
       this.problems.fail('limited', 'Too many shortcuts: requests refused (HTTP 429)');
@@ -211,7 +215,9 @@ export class ShortcutsHub {
    * One shortcut, whichever way it came.
    * @returns {Promise<{ status: number, body: object }>}
    */
-  async handle(fields, { maxWait, at = this.now() }) {
+  async handle(fields, { maxWait, at = this.now(), id = null }) {
+    // The wait counts from here: through Gladys Plus the core gives 5 s in all.
+    const started = Date.now();
     const language = this.#lang;
     if (this.stopped) return errorAnswer('not_ready', language);
     const { shortcut, error } = parseShortcut(fields, { maxWait });
@@ -237,7 +243,7 @@ export class ShortcutsHub {
     let answered = null;
     if (shortcut.wait > 0) {
       answered = new Promise((resolve) => {
-        waiter = { name: entry.name, resolve };
+        waiter = { name: entry.name, id, resolve };
       });
       this.waiting.push(waiter);
     }
@@ -266,7 +272,8 @@ export class ShortcutsHub {
       let timer;
       const timeout = new Promise((resolve) => {
         // Not unref'd: a phone is waiting, the process stays up for it (25 s at most).
-        timer = setTimeout(() => resolve(null), shortcut.wait * 1000);
+        const left = Math.max(0, shortcut.wait * 1000 - (Date.now() - started));
+        timer = setTimeout(() => resolve(null), left);
       });
       text = await Promise.race([answered, timeout]);
       clearTimeout(timer);
@@ -285,6 +292,14 @@ export class ShortcutsHub {
         answered: text !== null,
       },
     };
+  }
+
+  /** The phone gave up (receiver): its shortcut no longer waits for an answer. */
+  cancel(id) {
+    const waiter = this.waiting.find((item) => item.id === id);
+    if (!waiter) return;
+    this.#unwait(waiter);
+    waiter.resolve(null);
   }
 
   #unwait(waiter) {

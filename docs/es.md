@@ -98,8 +98,7 @@ demasiados atajos a la vez (429), integración no lista (503).
 
 La URL de la pantalla de configuración solo funciona en la red de la casa.
 
-- **Gladys Plus**: al final de la pantalla de configuración, el bloque «Webhooks de Gladys Plus»
-  muestra una URL pública (contiene su clave Open API de Gladys Plus: guárdela para usted).
+- **Gladys Plus**: cree una clave Open API en Gladys Plus (Ajustes → Open API) y péguela en el bloque «Webhooks de Gladys Plus», al final de la pantalla de configuración. El bloque muestra entonces una URL pública (contiene su clave Open API de Gladys Plus: guárdela para usted).
   Utilícela en el atajo, seguida de `?token=` y de su token. Los parámetros son los mismos; Gladys
   espera ahí la respuesta de una escena 4 segundos como máximo (`wait` se limita a 4). Una
   respuesta que Gladys no ha podido dar vuelve con el estado 424.
@@ -139,8 +138,7 @@ atajo, texto recibido, número recibido, remitente y hora.
 
 **Responder al atajo**: el texto que el atajo recibe de vuelta, para que Siri lo diga. El texto
 acepta las variables de la escena, por ejemplo `Hace {{0.0.last_value}} °C en el salón` tras una
-acción que lee el sensor de temperatura. Responde al atajo más antiguo que aún espera, o a aquel
-cuyo nombre se indica. El atajo debe enviar `wait`; si no, nadie espera y la acción falla.
+acción que lee el sensor de temperatura. Responde al atajo más antiguo que aún espera, o a aquel cuyo nombre se indica: ponga en ese campo la variable «Nombre del atajo» del disparador para responder exactamente al atajo que inició la escena. El atajo debe enviar `wait`; si no, nadie espera y la acción falla.
 
 ### Ideas de escenas
 
