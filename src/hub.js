@@ -84,11 +84,14 @@ export class ShortcutsHub {
     this.waiting = [];
     // Gladys Plus requests all come from the gateway: one budget for all, and
     // a smaller one for the refused ones.
-    this.plusLimiter = new RateLimiter({ perKey: 1, burst: 5, total: 5, now });
+    this.plusLimiter = new RateLimiter({ perKey: 2, burst: 10, total: 10, now });
     this.plusRefusals = new RateLimiter({ perKey: 1, burst: 5, total: 5, now });
     this.config = null;
     this.status = null;
     this.restartAt = -Infinity;
+    // The receiver counts as down only after a few failed connections: at
+    // start, the link is still connecting.
+    this.linkDown = false;
     this.stopped = false;
     this.queue = Promise.resolve();
     this.intervals = [];
@@ -358,6 +361,7 @@ export class ShortcutsHub {
 
   async onLinkUp() {
     this.problems.recover('link', 'Receiver reachable again');
+    this.linkDown = false;
     await this.updateStatus();
   }
 
@@ -370,6 +374,7 @@ export class ShortcutsHub {
     }
     if (failures < this.timings.restartAfterFailures) return;
     this.problems.fail('link', 'The receiver does not answer');
+    this.linkDown = true;
     await this.updateStatus();
     const now = this.now();
     if (now - this.restartAt < this.timings.restartIntervalMs) return;
@@ -403,6 +408,8 @@ export class ShortcutsHub {
       connected = false;
       message = CONNECTION_TEXT.noToken;
     } else if (!connected) {
+      // Still connecting: the next `up` or `down` of the link says.
+      if (!this.linkDown) return;
       message = CONNECTION_TEXT.receiverDown;
     }
     const key = JSON.stringify([connected, message && pick(message, 'en')]);

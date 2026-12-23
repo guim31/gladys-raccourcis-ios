@@ -260,7 +260,7 @@ test('Gladys Plus: token required, same JSON answer, rate limited', async (t) =>
   assert.equal((await call({}, { shortcut: 'Away' })).status, 401);
   assert.equal(world.events().length, 2, 'refused requests fire nothing');
   const statuses = [];
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 12; i += 1) {
     statuses.push((await call({ token: TOKEN }, { shortcut: 'Burst' })).status);
   }
   assert.ok(statuses.includes(429), statuses.join());
@@ -363,4 +363,20 @@ test('quiet logs: normal shortcuts write nothing at info', async (t) => {
     process.env.LOG_LEVEL = previous;
   }
   assert.deepEqual(lines, []);
+});
+
+test('a link still connecting is not reported down, a link that gave up is', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  const count = () => world.fake.connectionStatuses.length;
+  const before = count();
+  world.link.connected = false;
+  await world.hub.onLinkDown({ wasConnected: false, failures: 1 });
+  await world.hub.updateStatus();
+  assert.equal(count(), before, 'nothing while connecting');
+  await world.hub.onLinkDown({ wasConnected: false, failures: 3 });
+  assert.equal(world.fake.connectionStatus.connected, false);
+  world.link.connected = true;
+  await world.hub.onLinkUp();
+  assert.equal(world.fake.connectionStatus.connected, true);
 });

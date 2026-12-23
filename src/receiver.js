@@ -22,7 +22,7 @@
 // Limits: GET and POST only, URL ≤ 4 KB, body ≤ 16 KB, 50 fields, 32
 // connections (8 per IP, idle keep-alive 5 s). Refused requests have their own
 // small budget (1/s per IP, burst 5, 10/s in all), so they cannot exhaust the
-// one of the real shortcuts (1/s per IP, burst 5, 5/s in all). An answer the
+// one of the real shortcuts (2/s per IP, burst 10, 10/s in all). An answer the
 // main container does not give within the longest wait + 5 s is a 504.
 // (Adapted from guim31/gladys-geofency.)
 //
@@ -63,7 +63,7 @@ export class Receiver {
     this.options = { httpPort, linkPort, host };
     this.answerTimeoutMs = answerTimeoutMs;
     this.now = now;
-    this.limiter = limiter ?? new RateLimiter({ perKey: 1, burst: 5, total: 5, now });
+    this.limiter = limiter ?? new RateLimiter({ perKey: 2, burst: 10, total: 10, now });
     this.refusals = new RateLimiter({ perKey: 1, burst: 5, total: 10, now });
     this.connectionsByIp = new Map();
     this.token = null;

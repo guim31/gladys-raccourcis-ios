@@ -175,7 +175,7 @@ del receptor.
 
 ## Limitaciones
 
-- Un atajo por segundo y por teléfono (cinco a la vez como máximo); 25 segundos de espera como
+- Dos atajos por segundo y por teléfono (diez a la vez como máximo); 25 segundos de espera como
   máximo (4 a través de Gladys Plus).
 - El nombre del atajo se compara de forma exacta (mayúsculas y acentos cuentan).
 - Nada se pone en cola: si Gladys no está accesible, el atajo recibe un error, y sus escenas no

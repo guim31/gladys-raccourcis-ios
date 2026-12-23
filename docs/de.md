@@ -182,7 +182,7 @@ Empfänger.
 
 ## Grenzen
 
-- Ein Kurzbefehl pro Sekunde und Telefon (höchstens fünf auf einmal); höchstens 25 Sekunden
+- Zwei Kurzbefehle pro Sekunde und Telefon (höchstens zehn auf einmal); höchstens 25 Sekunden
   Wartezeit (4 über Gladys Plus).
 - Der Name des Kurzbefehls wird genau verglichen (Groß- und Kleinschreibung und Akzente zählen).
 - Nichts wird gepuffert: Ist Gladys nicht erreichbar, bekommt der Kurzbefehl einen Fehler, und

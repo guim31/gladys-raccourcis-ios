@@ -54,7 +54,7 @@ step by step. Details in [docs/en.md](docs/en.md).
 
 ## Limits
 
-- One shortcut per second per phone, five per second in all; 10 shortcuts
+- Two shortcuts per second per phone, ten per second in all; 10 shortcuts
   waiting for an answer at once.
 - Nothing is buffered: when Gladys is unreachable the shortcut gets an error,
   its scenes never start minutes later.

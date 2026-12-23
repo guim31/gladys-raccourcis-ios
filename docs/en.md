@@ -171,7 +171,7 @@ same through the receiver.
 
 ## Limits
 
-- One shortcut per second per phone (five at once at most); 25 seconds of wait at most (4 through
+- Two shortcuts per second per phone (ten at once at most); 25 seconds of wait at most (4 through
   Gladys Plus).
 - The name of the shortcut is compared exactly (case and accents count).
 - Nothing is buffered: if Gladys is unreachable, the shortcut gets an error, and its scenes do

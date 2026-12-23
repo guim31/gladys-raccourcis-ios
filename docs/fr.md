@@ -178,7 +178,7 @@ le récepteur.
 
 ## Limites
 
-- Un raccourci par seconde et par téléphone (cinq à la fois au plus) ; 25 secondes d'attente au
+- Deux raccourcis par seconde et par téléphone (dix à la fois au plus) ; 25 secondes d'attente au
   plus (4 via Gladys Plus).
 - Le nom du raccourci est comparé à l'identique (majuscules et accents comptent).
 - Rien n'est mis en file : si Gladys est injoignable, le raccourci reçoit une erreur, et ses

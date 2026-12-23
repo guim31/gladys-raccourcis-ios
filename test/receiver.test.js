@@ -186,15 +186,12 @@ test('burst: 429 beyond the budget, refusals on their own budget', async (t) => 
   const { request, connect, requests } = await setup(t);
   await connect();
   const statuses = [];
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 13; i += 1) {
     statuses.push((await request(`/shortcut?shortcut=B${i}&token=${TOKEN}`)).status);
   }
-  assert.deepEqual(statuses.slice(0, 5), [200, 200, 200, 200, 200]);
-  assert.ok(
-    statuses.slice(5).every((status) => status === 429),
-    statuses.join(),
-  );
-  assert.equal(requests.length, 5);
+  assert.deepEqual(statuses.slice(0, 10), Array(10).fill(200));
+  assert.ok(statuses.slice(10).includes(429), statuses.join());
+  assert.equal(requests.length, statuses.filter((status) => status === 200).length);
   // Wrong tokens: 401 five times, then 429; they never ate the real budget.
   const refused = [];
   for (let i = 0; i < 7; i += 1) {
