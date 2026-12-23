@@ -101,8 +101,7 @@ The URL of the configuration screen only works on the network of the house.
   seconds at most there for the answer of a scene (`wait` is capped at 4). An answer Gladys
   could not give comes back with the status 424.
 - **VPN** (WireGuard, Tailscale...): the URL of the house works as is.
-- **Reverse proxy**: expose the port of the receiver in HTTPS only (the token travels in the
-  request).
+- **Reverse proxy**: expose the port of the receiver in HTTPS only (the token travels in the request). Every request then comes from the address of the proxy: wrong tokens sent to it (about one per second) also slow down your phones.
 
 The address shown by the configuration screen is the one your browser uses to reach Gladys:
 open it from the network of the house to get the local address.

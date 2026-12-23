@@ -103,8 +103,7 @@ La URL de la pantalla de configuración solo funciona en la red de la casa.
   espera ahí la respuesta de una escena 4 segundos como máximo (`wait` se limita a 4). Una
   respuesta que Gladys no ha podido dar vuelve con el estado 424.
 - **VPN** (WireGuard, Tailscale…): la URL de la casa funciona tal cual.
-- **Proxy inverso**: exponga el puerto del receptor solo en HTTPS (el token viaja en la
-  solicitud).
+- **Proxy inverso**: exponga el puerto del receptor solo en HTTPS (el token viaja en la solicitud). Todas las solicitudes llegan entonces desde la dirección del proxy: los tokens falsos enviados a él (alrededor de uno por segundo) frenan también sus teléfonos.
 
 La dirección que muestra la pantalla de configuración es la que su navegador usa para llegar a
 Gladys: ábrala desde la red de la casa para obtener la dirección local.

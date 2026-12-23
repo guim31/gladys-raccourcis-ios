@@ -217,7 +217,7 @@ export class ShortcutsHub {
    */
   async handle(fields, { maxWait, at = this.now(), id = null }) {
     // The wait counts from here: through Gladys Plus the core gives 5 s in all.
-    const started = Date.now();
+    const started = this.now();
     const language = this.#lang;
     if (this.stopped) return errorAnswer('not_ready', language);
     const { shortcut, error } = parseShortcut(fields, { maxWait });
@@ -272,7 +272,7 @@ export class ShortcutsHub {
       let timer;
       const timeout = new Promise((resolve) => {
         // Not unref'd: a phone is waiting, the process stays up for it (25 s at most).
-        const left = Math.max(0, shortcut.wait * 1000 - (Date.now() - started));
+        const left = Math.max(0, shortcut.wait * 1000 - (this.now() - started));
         timer = setTimeout(() => resolve(null), left);
       });
       text = await Promise.race([answered, timeout]);
@@ -381,6 +381,11 @@ export class ShortcutsHub {
   }
 
   async onLinkDown({ wasConnected, failures, error }) {
+    // The receiver answered 503 to the requests the link carried: their waits
+    // are over (a scene answer must not go to them).
+    for (const waiter of this.waiting.filter((item) => item.id !== null)) {
+      this.cancel(waiter.id);
+    }
     const reason = error?.code ?? error?.message ?? 'closed';
     if (wasConnected) {
       this.problems.fail('link', `Lost the link to the receiver (${reason})`);

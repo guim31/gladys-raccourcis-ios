@@ -103,8 +103,7 @@ L'URL de l'écran de configuration ne marche que sur le réseau de la maison.
   mêmes ; Gladys y attend la réponse d'une scène 4 secondes au plus (`wait` est plafonné à 4). Une
   réponse que Gladys n'a pas pu donner revient avec le statut 424.
 - **VPN** (WireGuard, Tailscale…) : l'URL de la maison marche telle quelle.
-- **Reverse proxy** : exposez le port du récepteur en HTTPS seulement (le jeton voyage dans la
-  requête).
+- **Reverse proxy** : exposez le port du récepteur en HTTPS seulement (le jeton voyage dans la requête). Toutes les requêtes viennent alors de l'adresse du proxy : des jetons faux qu'on y envoie (environ un par seconde) ralentissent aussi vos téléphones.
 
 L'adresse affichée par l'écran de configuration est celle que votre navigateur utilise pour
 joindre Gladys : ouvrez-le depuis le réseau de la maison pour obtenir l'adresse locale.

@@ -24,8 +24,11 @@
 //
 // Limits: GET and POST only, URL ≤ 4 KB, body ≤ 16 KB, 50 fields, 32
 // connections (8 per IP, idle keep-alive 5 s). Refused requests have their own
-// small budget (1/s per IP, burst 5, 10/s in all), so they cannot exhaust the
-// one of the real shortcuts (2/s per IP, burst 10, 10/s in all). An answer the
+// small budget (1/s per IP, burst 5, 10/s in all), apart from the one of the
+// real shortcuts (2/s per IP, burst 10, 10/s in all). Only the per-IP part of
+// the refusal budget gates the token comparison: wrong tokens from other
+// addresses never lock out a phone (behind a reverse proxy, every phone shares
+// the address of the proxy, hence one budget). An answer the
 // main container does not give within the longest wait + 5 s is a 504.
 // (Adapted from guim31/gladys-geofency.)
 //
@@ -155,7 +158,7 @@ export class Receiver {
 
   handle(req, res) {
     const ip = req.socket.remoteAddress ?? '';
-    // A refusal is limited on its own budget, never on the one of the shortcuts.
+    // A refusal spends the refusal budget, never the one of the shortcuts.
     const refuse = (code, stat = 'malformed', status) => {
       this.stats[stat] += 1;
       req.resume();
@@ -212,7 +215,7 @@ export class Receiver {
         contentType: req.headers['content-type'] ?? '',
         authorization: req.headers.authorization,
       });
-      // A sender out of refusal budget is not even compared: guessing the
+      // A sender out of its own refusal budget is not even compared: guessing the
       // token stays at the pace of the refusals, the right one included.
       if (!this.refusals.peek(ip)) {
         // Counted as refused, not as "too many shortcuts": they are guesses.

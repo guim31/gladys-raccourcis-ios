@@ -213,12 +213,16 @@ export class RateLimiter {
     return true;
   }
 
-  /** Whether `allow(key)` would pass, without spending anything. */
+  /**
+   * Whether the budget of `key` alone has a token left, without spending
+   * anything. The shared budget is left out on purpose: other senders must not
+   * lock this one out.
+   */
   peek(key) {
-    this.refill(this.all, this.total, this.total);
     const bucket = this.buckets.get(key);
-    if (bucket) this.refill(bucket, this.perKey, this.burst);
-    return this.all.tokens >= 1 && (bucket ? bucket.tokens >= 1 : this.burst >= 1);
+    if (!bucket) return this.burst >= 1;
+    this.refill(bucket, this.perKey, this.burst);
+    return bucket.tokens >= 1;
   }
 
   allow(key) {

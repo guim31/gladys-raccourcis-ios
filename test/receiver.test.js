@@ -327,3 +327,15 @@ test('a link replaced by a new one: its waiting requests get 503 at once', async
   const res = await pending;
   assert.equal(res.status, 503);
 });
+
+test('wrong tokens from other addresses never lock out a phone', async () => {
+  let now = 0;
+  const { Receiver: R } = await import('../src/receiver.js');
+  const receiver = new R({ now: () => now });
+  for (let i = 0; i < 50; i += 1) receiver.refusals.allow(`198.51.100.${i}`);
+  assert.equal(receiver.refusals.peek('192.0.2.10'), true, 'a clean address still passes');
+  for (let i = 0; i < 5; i += 1) receiver.refusals.allow('192.0.2.10');
+  assert.equal(receiver.refusals.peek('192.0.2.10'), false);
+  now += 1000;
+  assert.equal(receiver.refusals.peek('192.0.2.10'), true, 'one more try a second later');
+});

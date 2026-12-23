@@ -450,3 +450,21 @@ test('a first start that failed is tried again', async (t) => {
   assert.equal(link.connected, true, 'started on the retry');
   assert.equal(calls, 3);
 });
+
+test('a link that drops ends the waits of the requests it carried', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  const gone = world.shortcut({ shortcut: 'A', wait: 5 });
+  await events(world, 1);
+  world.link.connected = false;
+  await world.hub.onLinkDown({ wasConnected: true, failures: 1 });
+  assert.equal((await gone).body.answered, false);
+  assert.equal(world.hub.waiting.length, 0);
+  // A simulated shortcut (no request id) is not concerned.
+  const simulated = world.hub.handle({ shortcut: 'B', wait: 5 }, { maxWait: 5 });
+  await events(world, 2);
+  await world.hub.onLinkDown({ wasConnected: false, failures: 2 });
+  assert.equal(world.hub.waiting.length, 1);
+  await world.fake.sceneAction('answer_shortcut', { text: 'OK' });
+  assert.equal((await simulated).body.text, 'OK');
+});
