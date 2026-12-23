@@ -31,16 +31,22 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+index.js                          SDK wiring only (src/app.js), main container
+src/app.js                        every SDK handler, registered before connect()
+src/hub.js                        shortcuts, scene event, answers, states, status
+src/request.js                    parameters, token (constant time), rate limiter
+src/receiver.js                   `receiver` sub-container: HTTP port + private link
+src/receiver-main.js              entry point of the sub-container
+src/link.js                       main container side of the private link
+src/devices.js                    the one device "iOS Shortcuts" and its states
+src/scenes.js                     scene action `answer_shortcut`
+src/widgets.js                    dashboard widget `shortcuts`
+src/texts.js                      every text, in en/fr/de/es
+src/store.js, src/problems.js     /data history, one log line per problem
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest) + normalization
+gladys-assistant-integration.json manifest: config_schema, containers, webhooks...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +265,33 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Raccourcis iOS : fonctionnement et pièges
+
+- **Deux conteneurs, comme gladys-geofency** : seul un sous-conteneur peut publier un port
+  (`containers[].ports`), d'où `receiver` (port HTTP 8650, nommé `shortcuts_http` pour
+  `{{port:shortcuts_http}}`) relié au conteneur principal par un lien TCP privé (8651, une ligne
+  JSON par message). Le principal envoie `{ type: 'config', token, language }` ; le récepteur
+  envoie `{ type: 'request', id, fields }` et attend `{ type: 'answer', id, status, body }`.
+- **Rien n'est mis en file** (contrairement à Geofency) : un raccourci attend une réponse, et une
+  scène lancée des minutes plus tard surprendrait. Lien coupé ou principal absent : 503 aussitôt.
+- **`wait`** : la requête reste ouverte jusqu'à l'action `answer_shortcut` ou la fin du délai
+  (25 s en local). L'attente est enregistrée **avant** `publishSceneEvent`, sinon une scène qui
+  répond aussitôt arrive avant l'attente.
+- **Gladys Plus (webhook `sync`)** : le cœur donne 5 s à l'intégration (plafond de `wait` : 4 s),
+  et le SDK n'accepte qu'un statut **200 à 499** (`_mapWebhookResponse` lève sinon, et Gladys
+  répond un 200 vide) : les 5xx deviennent 424. Le webhook ne reçoit pas les en-têtes : le jeton
+  y passe par `?token=` ou le champ `token` du corps. La requête relayée a un `body` brut.
+- Une action de scène ne connaît pas le déclencheur : elle répond au plus ancien raccourci en
+  attente, ou à celui dont le nom est donné. Échec (rien en attente, texte vide) : `ActionFailure`.
+- **Deviner le jeton** : un budget de refus qui ne fait que changer 401 en 429 ne ralentit rien
+  (relecture : 23 000 essais/s). Le récepteur et le webhook regardent d'abord le budget de refus
+  (`RateLimiter.peek`) et répondent 429 **sans comparer**, même au bon jeton ; une requête porte un
+  seul jeton (plusieurs valeurs différentes : refus).
+- Un téléphone qui abandonne envoie `{ type: 'cancel', id }` au principal : son attente disparaît,
+  sinon une réponse de scène sans nom irait à une requête morte.
+- Le filtre `shortcut` du déclencheur est une égalité stricte du cœur : la doc dit « nom exact »,
+  et le nom est normalisé en NFC (un « é » décomposé venu de macOS ne correspondrait pas).
+- `text/text` jamais vide : `last_text` n'est publié qu'avec un texte, et garde le précédent.
+- Développée sans iPhone : les fixtures (`test/fixtures/shortcuts/requests.json`) sont écrites
+  d'après la documentation de l'action « Obtenir le contenu de l'URL », pas capturées.

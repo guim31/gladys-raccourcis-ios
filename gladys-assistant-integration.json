@@ -1,177 +1,389 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "iOS Shortcuts",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Run Gladys scenes from the Shortcuts app and Siri on iPhone, iPad, Mac and Apple Watch.",
+    "fr": "Lancez des scènes Gladys depuis l'app Raccourcis et Siri sur iPhone, iPad, Mac et Apple Watch.",
+    "de": "Starte Gladys-Szenen aus der App Kurzbefehle und mit Siri auf iPhone, iPad, Mac und Apple Watch.",
+    "es": "Lance escenas de Gladys desde la app Atajos y Siri en iPhone, iPad, Mac y Apple Watch."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-raccourcis-ios:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-raccourcis-ios/main/cover.png",
+  "categories": ["assistants"],
+  "transports": ["local"],
+  "containers": [
+    {
+      "name": "receiver",
+      "docker_image": "ghcr.io/guim31/gladys-raccourcis-ios:1.0.0",
+      "start": "auto",
+      "command": ["node", "src/receiver-main.js"],
+      "memory_mb": 64,
+      "cpu": 0.25,
+      "ports": [
+        {
+          "container_port": 8650,
+          "protocol": "tcp",
+          "name": "shortcuts_http",
+          "browsable": false,
+          "label": {
+            "en": "Shortcuts of iOS (HTTP)",
+            "fr": "Raccourcis d'iOS (HTTP)",
+            "de": "Kurzbefehle von iOS (HTTP)",
+            "es": "Atajos de iOS (HTTP)"
+          }
+        }
+      ]
+    }
+  ],
+  "webhooks": [
+    {
+      "key": "shortcut",
+      "label": {
+        "en": "Shortcuts from anywhere",
+        "fr": "Raccourcis depuis n'importe où",
+        "de": "Kurzbefehle von überall",
+        "es": "Atajos desde cualquier lugar"
+      },
+      "mode": "sync"
+    }
+  ],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Connect the Shortcuts app",
+        "fr": "Connecter l'app Raccourcis",
+        "de": "App Kurzbefehle verbinden",
+        "es": "Conectar la app Atajos"
       },
-      "links": [
+      "description": {
+        "en": "A shortcut calls Gladys with the \"Get Contents of URL\" action: each call fires the scene trigger \"Shortcut received\", with the name of the shortcut, a text and a number. Choose a secret token below: it goes in every URL.",
+        "fr": "Un raccourci appelle Gladys avec l'action « Obtenir le contenu de l'URL » : chaque appel déclenche le déclencheur de scène « Raccourci reçu », avec le nom du raccourci, un texte et un nombre. Choisissez un jeton secret ci-dessous : il figure dans chaque URL.",
+        "de": "Ein Kurzbefehl ruft Gladys mit der Aktion „Inhalte von URL abrufen“ auf: Jeder Aufruf löst den Szenenauslöser „Kurzbefehl empfangen“ aus, mit dem Namen des Kurzbefehls, einem Text und einer Zahl. Wähle unten ein geheimes Token: Es steht in jeder URL.",
+        "es": "Un atajo llama a Gladys con la acción «Obtener contenido de URL»: cada llamada activa el disparador de escena «Atajo recibido», con el nombre del atajo, un texto y un número. Elija un token secreto abajo: figura en cada URL."
+      }
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "en": "Secret token (at least 12 characters)",
+        "fr": "Jeton secret (12 caractères au moins)",
+        "de": "Geheimes Token (mindestens 12 Zeichen)",
+        "es": "Token secreto (al menos 12 caracteres)"
+      },
+      "required": true
+    },
+    {
+      "key": "steps",
+      "type": "section",
+      "label": {
+        "en": "The shortcut, step by step",
+        "fr": "Le raccourci, pas à pas",
+        "de": "Der Kurzbefehl, Schritt für Schritt",
+        "es": "El atajo, paso a paso"
+      },
+      "description": {
+        "en": "1. Shortcuts → + → Add Action → \"Get Contents of URL\". 2. URL (at home): http://{{gladys_host}}:{{port:shortcuts_http}}/shortcut?shortcut=Goodnight&token= followed by your token. That is enough to run the scenes of \"Goodnight\". 3. For a text or a number: Method POST, Request Body JSON, fields shortcut, text, number. 4. For an answer of Gladys: add wait = 5 to the JSON, then \"Get Dictionary Value\" (key text) and \"Speak Text\".",
+        "fr": "1. Raccourcis → + → Ajouter une action → « Obtenir le contenu de l'URL ». 2. URL (à la maison) : http://{{gladys_host}}:{{port:shortcuts_http}}/shortcut?shortcut=Bonsoir&token= suivi de votre jeton. Cela suffit pour lancer les scènes de « Bonsoir ». 3. Pour un texte ou un nombre : Méthode POST, Corps de requête JSON, champs shortcut, text, number. 4. Pour une réponse de Gladys : ajoutez wait = 5 au JSON, puis « Obtenir la valeur du dictionnaire » (clé text) et « Énoncer le texte ».",
+        "de": "1. Kurzbefehle → + → Aktion hinzufügen → „Inhalte von URL abrufen“. 2. URL (zu Hause): http://{{gladys_host}}:{{port:shortcuts_http}}/shortcut?shortcut=GuteNacht&token= gefolgt von deinem Token. Das genügt, um die Szenen von „GuteNacht“ zu starten. 3. Für einen Text oder eine Zahl: Methode POST, Request-Body JSON, Felder shortcut, text, number. 4. Für eine Antwort von Gladys: wait = 5 zum JSON hinzufügen, dann „Wörterbuchwert abrufen“ (Schlüssel text) und „Text sprechen“.",
+        "es": "1. Atajos → + → Añadir acción → «Obtener contenido de URL». 2. URL (en casa): http://{{gladys_host}}:{{port:shortcuts_http}}/shortcut?shortcut=BuenasNoches&token= seguido de su token. Basta para lanzar las escenas de «BuenasNoches». 3. Para un texto o un número: Método POST, Cuerpo de la solicitud JSON, campos shortcut, text, number. 4. Para una respuesta de Gladys: añada wait = 5 al JSON, y luego «Obtener valor del diccionario» (clave text) y «Leer texto»."
+      }
+    },
+    {
+      "key": "outside",
+      "type": "section",
+      "label": {
+        "en": "Away from home",
+        "fr": "Hors de la maison",
+        "de": "Unterwegs",
+        "es": "Fuera de casa"
+      },
+      "description": {
+        "en": "Away from home the phone is not on this network. With Gladys Plus: paste an Open API key (Gladys Plus → Settings → Open API) in the webhooks block at the bottom of this screen, then use its URL followed by ?token= and your token (Gladys waits 4 s at most for an answer there). Otherwise: a VPN, or a reverse proxy in HTTPS to the port above.",
+        "fr": "Hors de la maison, le téléphone n'est plus sur ce réseau. Avec Gladys Plus : collez une clé Open API (Gladys Plus → Paramètres → Open API) dans le bloc des webhooks en bas de cet écran, puis utilisez son URL suivie de ?token= et de votre jeton (Gladys y attend une réponse 4 s au plus). Sinon : un VPN, ou un reverse proxy en HTTPS vers le port ci-dessus.",
+        "de": "Unterwegs ist das Telefon nicht in diesem Netz. Mit Gladys Plus: Füge einen Open-API-Schlüssel (Gladys Plus → Einstellungen → Open API) in den Webhook-Block unten auf diesem Bildschirm ein und nimm dann seine URL, gefolgt von ?token= und deinem Token (Gladys wartet dort höchstens 4 s auf eine Antwort). Sonst: ein VPN oder ein Reverse-Proxy mit HTTPS zum Port oben.",
+        "es": "Fuera de casa el teléfono no está en esta red. Con Gladys Plus: pegue una clave Open API (Gladys Plus → Ajustes → Open API) en el bloque de webhooks al final de esta pantalla y utilice su URL seguida de ?token= y de su token (Gladys espera ahí una respuesta 4 s como máximo). Si no: una VPN, o un proxy inverso en HTTPS hacia el puerto de arriba."
+      }
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names and answers",
+        "fr": "Langue des noms et des réponses",
+        "de": "Sprache der Namen und Antworten",
+        "es": "Idioma de los nombres y respuestas"
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
         }
       ]
-    },
-    {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "simulate_shortcut",
+      "label": {
+        "en": "Simulate a shortcut",
+        "fr": "Simuler un raccourci",
+        "de": "Kurzbefehl simulieren",
+        "es": "Simular un atajo"
+      },
+      "description": {
+        "en": "Fires \"Shortcut received\" as if the phone had sent it: to test a scene.",
+        "fr": "Déclenche « Raccourci reçu » comme si le téléphone l'avait envoyé : pour tester une scène.",
+        "de": "Löst „Kurzbefehl empfangen“ aus, als hätte das Telefon ihn gesendet: um eine Szene zu testen.",
+        "es": "Activa «Atajo recibido» como si el teléfono lo hubiera enviado: para probar una escena."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "shortcut",
+          "type": "string",
+          "label": {
+            "en": "Name of the shortcut",
+            "fr": "Nom du raccourci",
+            "de": "Name des Kurzbefehls",
+            "es": "Nombre del atajo"
+          },
+          "placeholder": {
+            "en": "e.g. Goodnight",
+            "fr": "ex. Bonsoir",
+            "de": "z. B. GuteNacht",
+            "es": "p. ej. BuenasNoches"
+          },
+          "required": false
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text (optional)",
+            "fr": "Texte (facultatif)",
+            "de": "Text (optional)",
+            "es": "Texto (opcional)"
+          },
+          "required": false
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "shortcut_received",
+      "label": {
+        "en": "Shortcut received",
+        "fr": "Raccourci reçu",
+        "de": "Kurzbefehl empfangen",
+        "es": "Atajo recibido"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A shortcut of the Shortcuts app called Gladys.",
+        "fr": "Un raccourci de l'app Raccourcis a appelé Gladys.",
+        "de": "Ein Kurzbefehl der App Kurzbefehle hat Gladys aufgerufen.",
+        "es": "Un atajo de la app Atajos ha llamado a Gladys."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "key": "shortcut",
+          "type": "string",
+          "label": {
+            "en": "Shortcut (exact name, empty: any)",
+            "fr": "Raccourci (nom exact, vide : tous)",
+            "de": "Kurzbefehl (genauer Name, leer: alle)",
+            "es": "Atajo (nombre exacto, vacío: todos)"
+          },
+          "placeholder": {
+            "en": "e.g. Goodnight",
+            "fr": "ex. Bonsoir",
+            "de": "z. B. GuteNacht",
+            "es": "p. ej. BuenasNoches"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "sender",
+          "type": "string",
+          "label": {
+            "en": "Sender (exact, empty: anyone)",
+            "fr": "Expéditeur (exact, vide : tous)",
+            "de": "Absender (genau, leer: alle)",
+            "es": "Remitente (exacto, vacío: todos)"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "shortcut",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Name of the shortcut",
+            "fr": "Nom du raccourci",
+            "de": "Name des Kurzbefehls",
+            "es": "Nombre del atajo"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text received",
+            "fr": "Texte reçu",
+            "de": "Empfangener Text",
+            "es": "Texto recibido"
+          }
+        },
+        {
+          "key": "number",
+          "type": "number",
+          "label": {
+            "en": "Number received",
+            "fr": "Nombre reçu",
+            "de": "Empfangene Zahl",
+            "es": "Número recibido"
+          }
+        },
+        {
+          "key": "sender",
+          "type": "string",
+          "label": {
+            "en": "Sender",
+            "fr": "Expéditeur",
+            "de": "Absender",
+            "es": "Remitente"
+          }
+        },
+        {
+          "key": "time",
+          "type": "string",
+          "label": {
+            "en": "Time",
+            "fr": "Heure",
+            "de": "Uhrzeit",
+            "es": "Hora"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "answer_shortcut",
+      "label": {
+        "en": "Answer the shortcut",
+        "fr": "Répondre au raccourci",
+        "de": "Dem Kurzbefehl antworten",
+        "es": "Responder al atajo"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "The text the shortcut gets back, for Siri to say. The shortcut must send wait.",
+        "fr": "Le texte que le raccourci reçoit en retour, pour que Siri le dise. Le raccourci doit envoyer wait.",
+        "de": "Der Text, den der Kurzbefehl zurückbekommt, damit Siri ihn sagt. Der Kurzbefehl muss wait senden.",
+        "es": "El texto que el atajo recibe de vuelta, para que Siri lo diga. El atajo debe enviar wait."
+      },
+      "timeout_seconds": 5,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Answer",
+            "fr": "Réponse",
+            "de": "Antwort",
+            "es": "Respuesta"
+          },
+          "placeholder": {
+            "en": "e.g. It is 21 °C in the living room",
+            "fr": "ex. Il fait 21 °C dans le salon",
+            "de": "z. B. Im Wohnzimmer sind es 21 °C",
+            "es": "p. ej. Hace 21 °C en el salón"
+          },
           "required": true
-        }
-      ],
-      "outputs": [
+        },
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "shortcut",
+          "type": "string",
+          "label": {
+            "en": "Shortcut (exact name, empty: the oldest waiting)",
+            "fr": "Raccourci (nom exact, vide : le plus ancien en attente)",
+            "de": "Kurzbefehl (genauer Name, leer: der älteste wartende)",
+            "es": "Atajo (nombre exacto, vacío: el más antiguo en espera)"
+          },
+          "required": false
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "shortcuts",
+      "label": {
+        "en": "Last shortcuts",
+        "fr": "Derniers raccourcis",
+        "de": "Letzte Kurzbefehle",
+        "es": "Últimos atajos"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "The last shortcuts received, with their time, text and number.",
+        "fr": "Les derniers raccourcis reçus, avec leur heure, leur texte et leur nombre.",
+        "de": "Die zuletzt empfangenen Kurzbefehle mit Uhrzeit, Text und Zahl.",
+        "es": "Los últimos atajos recibidos, con su hora, su texto y su número."
+      },
+      "icon": "smartphone",
+      "settings": [
+        {
+          "key": "show_text",
+          "type": "boolean",
+          "label": {
+            "en": "Show the text and the number",
+            "fr": "Afficher le texte et le nombre",
+            "de": "Text und Zahl anzeigen",
+            "es": "Mostrar el texto y el número"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
